@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Monitoring Tanaman</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+  <style>
+    * {
+      font-family: 'Poppins', sans-serif;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #2e7d32;
+      --primary-light: #60ad5e;
+      --secondary: #f5f5f5;
+      --text: #333;
+      --text-light: #666;
+      --green: #4CAF50;
+      --yellow: #FFC107;
+      --orange: #FF9800;
+      --brown: #795548;
+      --red: #F44336;
+      --blue: #2196F3;
+      --gray: #9E9E9E;
+      --dark-gray: #616161;
+      --error: #d32f2f;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    /* SLIDESHOW BACKGROUND */
+    .slideshow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    .slide {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 1.5s ease-in-out;
+      filter: brightness(0.5);
+      will-change: opacity;
+    }
+
+    .slide.active {
+      opacity: 1;
+    }
+
+    /* FORM CONTAINER */
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 30px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      position: relative;
+      backdrop-filter: blur(2px);
+    }
+
+    h2 {
+      color: var(--primary);
+      text-align: center;
+      margin-bottom: 30px;
+      font-weight: 600;
+    }
+
+    h3 {
+      color: var(--primary);
+      margin: 25px 0 15px;
+      font-weight: 500;
+      font-size: 1.2em;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .required:after {
+      content: " *";
+      color: var(--error);
+    }
+
+    input, textarea, button, select {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+      transition: all 0.3s ease;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.2);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 10px;
+      padding: 14px;
+      font-size: 16px;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background-color: var(--primary-light);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(46, 125, 50, 0.3);
+    }
+
+    button:disabled {
+      background-color: var(--gray);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ERROR MESSAGES */
+    .error-message {
+      color: var(--error);
+      font-size: 13px;
+      margin-top: 5px;
+      display: none;
+    }
+
+    input.error, textarea.error, select.error {
+      border-color: var(--error);
+    }
+
+    input.error:focus, textarea.error:focus, select.error:focus {
+      box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.2);
+    }
+
+    /* CHECKBOX STYLES */
+    .checkbox-group {
+      margin: 15px 0;
+    }
+
+    .checkbox-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 10px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--secondary);
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .checkbox-item:hover {
+      background: #e0e0e0;
+    }
+
+    .checkbox-item input[type="checkbox"],
+    .checkbox-item input[type="radio"] {
+      width: auto;
+    }
+
+    /* TIME SELECTOR */
+    .time-selector {
+      display: flex;
+      gap: 15px;
+    }
+
+    .time-input {
+      flex: 1;
+    }
+
+    .time-input label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    /* FILE UPLOAD */
+    .file-input-container {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+      width: 100%;
+      height: 150px;
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      background-color: #fafafa;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .file-input-container:hover {
+      border-color: var(--primary-light);
+      background-color: #f5f5f5;
+    }
+
+    .file-input-container.error {
+      border-color: var(--error);
+    }
+
+    .file-input-button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 20px;
+      color: var(--text-light);
+    }
+
+    .file-input-button svg {
+      margin-bottom: 8px;
+    }
+
+    .file-input {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .image-preview {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .filename-display {
+      margin-top: 5px;
+      font-size: 14px;
+      color: var(--text-light);
+      word-break: break-all;
+    }
+
+    /* MAP CONTAINER */
+    #mapContainer {
+      margin-top: 15px;
+      height: 300px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      overflow: hidden;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* COORDINATES */
+    .coords-container {
+      display: flex;
+      gap: 15px;
+    }
+
+    .coords-container .form-group {
+      flex: 1;
+    }
+
+    /* OTHER INPUTS */
+    #pestDetails {
+      margin-top: 15px;
+      padding: 15px;
+      background-color: #f9f9f9;
+      border-radius: 8px;
+      display: none;
+    }
+
+    #otherPestInput {
+      margin-left: 10px;
+      width: 200px;
+      display: none;
+    }
+
+    #fruitConditionGroup {
+      display: none;
+    }
+
+    /* LOADING INDICATOR */
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .spinner {
+      border: 4px solid rgba(0, 0, 0, 0.1);
+      border-radius: 50%;
+      border-top: 4px solid var(--primary);
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        margin: 20px;
+        padding: 20px;
+      }
+
+      .coords-container, .time-selector {
+        flex-direction: column;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Slideshow Background -->
+  <div class="slideshow" id="slideshow">
+    <div class="slide" style="background-image: url('https://i.postimg.cc/ZRgwJjNk/Fotbarpns.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/J0kP0J3s/kknugm.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/CMBvcTyw/Lapangan.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/kM0TZ19K/TNI.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/159MCfFD/kerjabakti.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/yYvjwsht/kuburan.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/1R0Jrp89/sawah.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/7Zh94dm6/kerjabakti2.jpg')"></div>
+    <div class="slide" style="background-image: url('https://i.postimg.cc/4yHzvZHS/candid.jpg')"></div>
+  </div>
+
+  <!-- Form Container -->
+  <div class="container">
+    <h2>Form Monitoring Tanaman</h2>
+    <form id="plantForm">
+
+      <!-- 1. INFORMASI PENGISI -->
+      <div class="form-group">
+        <label for="name" class="required">Nama Pengisi</label>
+        <input type="text" id="name" name="name" required>
+        <div class="error-message" id="name-error">Nama pengisi harus diisi</div>
+      </div>
+
+      <div class="form-group">
+        <label for="date" class="required">Tanggal Pengisian</label>
+        <input type="text" id="date" name="date" placeholder="Pilih tanggal" required>
+        <div class="error-message" id="date-error">Tanggal harus diisi</div>
+      </div>
+
+      <div class="form-group">
+        <label class="required">Jam Pengisian</label>
+        <div class="time-selector">
+          <div class="time-input">
+            <label for="hour">Jam</label>
+            <select id="hour" name="hour" required>
+              <option value="">Pilih</option>
+              <!-- Generated by JS -->
+            </select>
+            <div class="error-message" id="hour-error">Jam harus dipilih</div>
+          </div>
+          <div class="time-input">
+            <label for="minute">Menit</label>
+            <select id="minute" name="minute" required>
+              <option value="">Pilih</option>
+              <!-- Generated by JS -->
+            </select>
+            <div class="error-message" id="minute-error">Menit harus dipilih</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. LOKASI LAHAN -->
+      <h3>Lokasi Lahan</h3>
+      <div class="coords-container">
+        <div class="form-group">
+          <label for="latitude" class="required">Latitude (lintang)</label>
+          <input type="text" id="latitude" name="latitude" placeholder="-7.805" required>
+          <div class="error-message" id="latitude-error">Latitude harus diisi dengan angka</div>
+        </div>
+        <div class="form-group">
+          <label for="longitude" class="required">Longitude (bujur)</label>
+          <input type="text" id="longitude" name="longitude" placeholder="110.367" required>
+          <div class="error-message" id="longitude-error">Longitude harus diisi dengan angka</div>
+        </div>
+      </div>
+
+      <!-- Map Container -->
+      <div id="mapContainer">
+        <div id="map"></div>
+      </div>
+
+      <!-- 3. FOTO TANAMAN -->
+      <div class="form-group">
+        <label for="photo" class="required">Foto Tanaman</label>
+        <div class="file-input-container" id="uploadContainer">
+          <div class="file-input-button">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <div>Klik untuk mengunggah foto</div>
+            <small>Format: JPG/PNG (maks. 10MB)</small>
+            <img id="imagePreview" class="image-preview" alt="Preview gambar">
+          </div>
+          <input type="file" class="file-input" id="photo" name="photo" accept="image/*" required>
+        </div>
+        <div id="filenameDisplay" class="filename-display"></div>
+        <div class="error-message" id="photo-error">Foto tanaman harus diunggah</div>
+      </div>
+
+      <!-- 4. KONDISI VISUAL TANAMAN -->
+      <h3>Kondisi Visual Tanaman</h3>
+
+      <div class="checkbox-group">
+        <label>Warna Daun (bisa pilih lebih dari satu)</label>
+        <div class="checkbox-container">
+          <label class="checkbox-item"><input type="checkbox" name="leaf_condition[]" value="hijau"> Hijau</label>
+          <label class="checkbox-item"><input type="checkbox" name="leaf_condition[]" value="kekuningan"> Kekuningan</label>
+          <label class="checkbox-item"><input type="checkbox" name="leaf_condition[]" value="bercak"> Ada bercak</label>
+          <label class="checkbox-item"><input type="checkbox" name="leaf_condition[]" value="kering/mati"> Kering/Mati</label>
+        </div>
+      </div>
+
+      <div class="checkbox-group">
+        <label>Kondisi Batang</label>
+        <div class="checkbox-container">
+          <label class="checkbox-item"><input type="radio" name="stem_condition" value="normal" checked> Normal</label>
+          <label class="checkbox-item"><input type="radio" name="stem_condition" value="luka_bercak"> Ada luka/bercak</label>
+          <label class="checkbox-item"><input type="radio" name="stem_condition" value="mati"> Mati</label>
+        </div>
+      </div>
+
+      <!-- 5. HAMA/PENYAKIT -->
+      <h3>Hama/Penyakit</h3>
+
+      <div class="checkbox-group">
+        <label>Apakah terlihat hama/penyakit?</label>
+        <div class="checkbox-container">
+          <label class="checkbox-item"><input type="radio" name="pest_presence" value="ada" id="pestYes"> Ada</label>
+          <label class="checkbox-item"><input type="radio" name="pest_presence" value="tidak" checked> Tidak</label>
+        </div>
+      </div>
+
+      <div id="pestDetails">
+        <div class="checkbox-group">
+          <label>Jenis Hama/Penyakit (bisa pilih lebih dari satu)</label>
+          <div class="checkbox-container">
+            <label class="checkbox-item"><input type="checkbox" name="pest_type[]" value="kutu_putih"> Kutu putih</label>
+            <label class="checkbox-item"><input type="checkbox" name="pest_type[]" value="jamur"> Jamur</label>
+            <label class="checkbox-item"><input type="checkbox" name="pest_type[]" value="ulat_daun"> Ulat daun</label>
+            <label class="checkbox-item"><input type="checkbox" name="pest_type[]" value="pembusukan"> Pembusukan</label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="otherPestCheckbox" name="pest_type[]" value="lainnya"> Lainnya:
+              <input type="text" id="otherPestInput" name="pest_type_other" placeholder="Jenis lainnya">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. PRODUKSI TANAMAN -->
+      <h3>Produksi Tanaman</h3>
+
+      <div class="form-group">
+        <label for="flower_fruit_count">Jumlah bunga/buah yang muncul</label>
+        <input type="number" id="flower_fruit_count" name="flower_fruit_count" min="0">
+      </div>
+
+      <div class="form-group">
+        <label for="fruit_size">Ukuran buah</label>
+        <select id="fruit_size" name="fruit_size">
+          <option value="">Pilih ukuran</option>
+          <option value="belum_tumbuh">Belum tumbuh</option>
+          <option value="kecil">Kecil</option>
+          <option value="sedang">Sedang</option>
+          <option value="besar">Besar</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="fruitConditionGroup">
+        <label for="fruit_condition">Kondisi buah</label>
+        <select id="fruit_condition" name="fruit_condition">
+          <option value="">Pilih kondisi</option>
+          <option value="sehat">Sehat</option>
+          <option value="busuk">Busuk</option>
+          <option value="bercak">Ada bercak</option>
+        </select>
+      </div>
+
+      <!-- 7. KONDISI LINGKUNGAN -->
+      <h3>Kondisi Lingkungan</h3>
+
+      <div class="form-group">
+        <label for="weather">Cuaca saat pengamatan</label>
+        <select id="weather" name="weather">
+          <option value="">Pilih kondisi cuaca</option>
+          <option value="cerah">Cerah</option>
+          <option value="berawan">Berawan</option>
+          <option value="mendung">Mendung</option>
+          <option value="hujan">Hujan</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="soil_condition">Kondisi tanah</label>
+        <select id="soil_condition" name="soil_condition">
+          <option value="">Pilih kondisi tanah</option>
+          <option value="kering">Kering</option>
+          <option value="lembab">Lembab</option>
+          <option value="tergenang">Tergenang</option>
+        </select>
+      </div>
+
+      <!-- 8. DESKRIPSI TAMBAHAN -->
+      <div class="form-group">
+        <label for="description">Deskripsi kondisi tanaman lainnya</label>
+        <textarea id="description" name="description" placeholder="Tambahkan deskripsi lain tentang kondisi tanaman"></textarea>
+      </div>
+
+      <!-- Loading indicator -->
+      <div class="loading" id="loadingIndicator">
+        <div class="spinner"></div>
+        <p>Membuat laporan...</p>
+      </div>
+
+      <button type="submit" id="submitButton">Tampilkan Laporan Visual</button>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+  <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+  <script>
+    // Initialize maps
+    let map;
+    let marker;
+
+    function initMap() {
+      map = L.map('map').setView([-7.797068, 110.370529], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      // Add click handler for map
+      map.on('click', function(e) {
+        updateMarker(e.latlng);
+        updateCoordinates(e.latlng);
+      });
+    }
+
+    function updateMarker(latlng) {
+      if (marker) {
+        marker.setLatLng(latlng);
+      } else {
+        marker = L.marker(latlng).addTo(map)
+          .bindPopup("Lokasi Tanaman").openPopup();
+      }
+      map.setView(latlng, 15);
+    }
+
+    function updateCoordinates(latlng) {
+      document.getElementById('latitude').value = latlng.lat.toFixed(6);
+      document.getElementById('longitude').value = latlng.lng.toFixed(6);
+      validateCoordinate('latitude');
+      validateCoordinate('longitude');
+    }
+
+    function updateMapFromCoordinates() {
+      const lat = parseFloat(document.getElementById('latitude').value);
+      const lng = parseFloat(document.getElementById('longitude').value);
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        const latlng = L.latLng(lat, lng);
+        updateMarker(latlng);
+      }
+    }
+
+    // Initialize Datepicker
+    flatpickr("#date", {
+      dateFormat: "d-m-Y",
+      locale: "id",
+      allowInput: true,
+      onClose: function() {
+        validateField('date');
+      }
+    });
+
+    // Generate Hours and Minutes
+    const hourSelect = document.getElementById('hour');
+    const minuteSelect = document.getElementById('minute');
+
+    // Generate hours (00-23)
+    for (let i = 0; i < 24; i++) {
+      const option = document.createElement('option');
+      option.value = i.toString().padStart(2, '0');
+      option.text = i.toString().padStart(2, '0');
+      hourSelect.appendChild(option);
+    }
+
+    // Generate minutes (00, 05, 10, ..., 55)
+    for (let i = 0; i < 60; i += 5) {
+      const option = document.createElement('option');
+      option.value = i.toString().padStart(2, '0');
+      option.text = i.toString().padStart(2, '0');
+      minuteSelect.appendChild(option);
+    }
+
+    // Add event listeners for validation
+    hourSelect.addEventListener('change', function() { validateField('hour'); });
+    minuteSelect.addEventListener('change', function() { validateField('minute'); });
+    document.getElementById('name').addEventListener('blur', function() { validateField('name'); });
+    document.getElementById('latitude').addEventListener('blur', function() { validateCoordinate('latitude'); });
+    document.getElementById('longitude').addEventListener('blur', function() { validateCoordinate('longitude'); });
+
+    // Form validation functions
+    function validateField(fieldId) {
+      const field = document.getElementById(fieldId);
+      const errorElement = document.getElementById(`${fieldId}-error`);
+
+      if (!field.value.trim()) {
+        field.classList.add('error');
+        errorElement.style.display = 'block';
+        return false;
+      } else {
+        field.classList.remove('error');
+        errorElement.style.display = 'none';
+        return true;
+      }
+    }
+
+    function validateCoordinate(fieldId) {
+      const field = document.getElementById(fieldId);
+      const errorElement = document.getElementById(`${fieldId}-error`);
+      const value = field.value.trim();
+
+      if (!value) {
+        field.classList.add('error');
+        errorElement.textContent = 'Koordinat harus diisi';
+        errorElement.style.display = 'block';
+        return false;
+      } else if (isNaN(value)) {
+        field.classList.add('error');
+        errorElement.textContent = 'Koordinat harus berupa angka';
+        errorElement.style.display = 'block';
+        return false;
+      } else {
+        field.classList.remove('error');
+        errorElement.style.display = 'none';
+        return true;
+      }
+    }
+
+    function validatePhoto() {
+      const photoInput = document.getElementById('photo');
+      const errorElement = document.getElementById('photo-error');
+      const uploadContainer = document.getElementById('uploadContainer');
+
+      if (!photoInput.files || photoInput.files.length === 0) {
+        uploadContainer.classList.add('error');
+        errorElement.style.display = 'block';
+        return false;
+      } else {
+        uploadContainer.classList.remove('error');
+        errorElement.style.display = 'none';
+        return true;
+      }
+    }
+
+    function validateForm() {
+      let isValid = true;
+
+      // Validate required fields
+      isValid = validateField('name') && isValid;
+      isValid = validateField('date') && isValid;
+      isValid = validateField('hour') && isValid;
+      isValid = validateField('minute') && isValid;
+      isValid = validateCoordinate('latitude') && isValid;
+      isValid = validateCoordinate('longitude') && isValid;
+      isValid = validatePhoto() && isValid;
+
+      return isValid;
+    }
+
+    // Image Preview
+    document.getElementById('photo').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      const uploadContainer = document.getElementById('uploadContainer');
+      const preview = document.getElementById('imagePreview');
+      const fileNameDisplay = document.getElementById('filenameDisplay');
+
+      if (file) {
+        // Validate file size (max 10MB)
+        if (file.size > 10 * 1024 * 1024) {
+          alert('Ukuran file terlalu besar. Maksimal 10MB.');
+          this.value = '';
+          return;
+        }
+
+        // Validate file type
+        if (!file.type.match('image.*')) {
+          alert('Hanya file gambar yang diperbolehkan.');
+          this.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          preview.src = event.target.result;
+          preview.style.display = 'block';
+          fileNameDisplay.textContent = file.name;
+
+          // Hide upload text when image is shown
+          uploadContainer.querySelector('.file-input-button div').style.display = 'none';
+          uploadContainer.querySelector('.file-input-button small').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+      } else {
+        preview.style.display = 'none';
+        fileNameDisplay.textContent = '';
+
+        // Show upload text when no image
+        uploadContainer.querySelector('.file-input-button div').style.display = 'block';
+        uploadContainer.querySelector('.file-input-button small').style.display = 'block';
+      }
+
+      validatePhoto();
+    });
+
+    // Toggle Pest Details
+    document.querySelectorAll('input[name="pest_presence"]').forEach(radio => {
+      radio.addEventListener('change', function() {
+        document.getElementById('pestDetails').style.display =
+          this.value === 'ada' ? 'block' : 'none';
+      });
+    });
+
+    // Toggle Other Pest Input
+    document.getElementById('otherPestCheckbox').addEventListener('change', function() {
+      const otherInput = document.getElementById('otherPestInput');
+      otherInput.style.display = this.checked ? 'inline-block' : 'none';
+      if (!this.checked) otherInput.value = '';
+    });
+
+    // Show/hide fruit condition based on fruit size
+    document.getElementById('fruit_size').addEventListener('change', function() {
+      const fruitConditionGroup = document.getElementById('fruitConditionGroup');
+      if (this.value === 'belum_tumbuh') {
+        fruitConditionGroup.style.display = 'none';
+        document.getElementById('fruit_condition').value = '';
+      } else {
+        fruitConditionGroup.style.display = 'block';
+      }
+    });
+
+    // Coordinate input listeners
+    document.getElementById('latitude').addEventListener('change', updateMapFromCoordinates);
+    document.getElementById('longitude').addEventListener('change', updateMapFromCoordinates);
+
+    // Helper functions for date formatting
+    function getDayName(dateStr) {
+      if (!dateStr) return '';
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const dateParts = dateStr.split('-');
+      const date = new Date(`${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`);
+      return days[date.getDay()];
+    }
+
+    function getMonthName(monthNum) {
+      if (!monthNum) return '';
+      const months = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      return months[parseInt(monthNum) - 1];
+    }
+
+    // Function to generate visual report HTML
+    function generateVisualReportHTML(data) {
+      const photoPreview = document.getElementById('imagePreview');
+      const hasPhoto = photoPreview.src && photoPreview.style.display !== 'none';
+
+      // Generate leaf condition items
+      let leafConditionsHTML = 'Tidak ada data';
+      if (data['leaf_condition']) {
+        const leafConditions = Array.isArray(data['leaf_condition']) ?
+          data['leaf_condition'] : [data['leaf_condition']];
+
+        if (leafConditions.length > 0) {
+          leafConditionsHTML = leafConditions.map(cond => {
+            switch(cond) {
+              case 'hijau': return 'Hijau (sehat)';
+              case 'kekuningan': return 'Kekuningan';
+              case 'bercak': return 'Ada bercak';
+              case 'kering/mati': return 'Kering/Mati';
+              default: return cond;
+            }
+          }).join(', ');
+        }
+      }
+
+      // Generate pest types
+      let pestTypesHTML = 'Tidak ditemukan hama/penyakit';
+      if (data.pest_presence === 'ada') {
+        if (data['pest_type']) {
+          const pestTypes = Array.isArray(data['pest_type']) ?
+            data['pest_type'] : [data['pest_type']];
+
+          if (pestTypes.length > 0) {
+            pestTypesHTML = pestTypes.map(pest => {
+              // Skip "lainnya" checkbox value
+              if (pest === 'lainnya') return '';
+
+              switch(pest) {
+                case 'kutu_putih': return 'Kutu putih';
+                case 'jamur': return 'Jamur';
+                case 'ulat_daun': return 'Ulat daun';
+                case 'pembusukan': return 'Pembusukan';
+                default: return pest;
+              }
+            }).filter(Boolean).join(', ');
+
+            // Add other pest type if exists
+            if (data.pest_type_other) {
+              pestTypesHTML += pestTypesHTML ? ', ' + data.pest_type_other : data.pest_type_other;
+            }
+          }
+        }
+      }
+
+      // Generate stem condition
+      let stemConditionEmoji = '';
+      let stemConditionText = '';
+      let stemConditionColor = '';
+      if (data.stem_condition) {
+        switch(data.stem_condition) {
+          case 'normal':
+            stemConditionEmoji = '🌱';
+            stemConditionText = 'NORMAL';
+            stemConditionColor = 'color-green';
+            break;
+          case 'luka_bercak':
+            stemConditionEmoji = '⚠️';
+            stemConditionText = 'ADA LUKA/BERCAK';
+            stemConditionColor = 'color-orange';
+            break;
+          case 'mati':
+            stemConditionEmoji = '💀';
+            stemConditionText = 'KERING/MATI';
+            stemConditionColor = 'color-brown';
+            break;
+        }
+      }
+
+      // Generate pest presence
+      let pestEmoji = '';
+      let pestText = '';
+      let pestColor = '';
+      if (data.pest_presence) {
+        if (data.pest_presence === 'ada') {
+          pestEmoji = '🔴';
+          pestText = 'ADA';
+          pestColor = 'color-red';
+        } else {
+          pestEmoji = '🟢';
+          pestText = 'TIDAK ADA';
+          pestColor = 'color-green';
+        }
+      }
+
+      // Generate weather
+      let weatherEmoji = '';
+      let weatherText = '';
+      if (data.weather) {
+        switch(data.weather) {
+          case 'cerah':
+            weatherEmoji = '☀️';
+            weatherText = 'CERAH';
+            break;
+          case 'berawan':
+            weatherEmoji = '⛅';
+            weatherText = 'BERAWAN';
+            break;
+          case 'mendung':
+            weatherEmoji = '☁️';
+            weatherText = 'MENDUNG';
+            break;
+          case 'hujan':
+            weatherEmoji = '🌧️';
+            weatherText = 'HUJAN';
+            break;
+        }
+      }
+
+      // Generate fruit condition
+      let fruitConditionEmoji = '';
+      let fruitConditionText = '';
+      let fruitConditionColor = '';
+      if (data.fruit_condition) {
+        switch(data.fruit_condition) {
+          case 'sehat':
+            fruitConditionText = 'Sehat';
+            fruitConditionColor = 'color-green';
+            break;
+          case 'busuk':
+            fruitConditionText = 'Busuk';
+            fruitConditionColor = 'color-orange';
+            break;
+          case 'bercak':
+            fruitConditionText = 'Ada bercak';
+            fruitConditionColor = 'color-gray';
+            break;
+        }
+      }
+
+      // Generate soil condition
+      let soilConditionText = data.soil_condition ?
+        data.soil_condition.charAt(0).toUpperCase() + data.soil_condition.slice(1) :
+        '-';
+
+      const dateParts = data.date ? data.date.split('-') : [];
+      const timeStr = data.hour && data.minute ? `${data.hour}:${data.minute}` : '';
+
+      return `
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Laporan Monitoring Tanaman</title>
+          <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+          <style>
+            * {
+              font-family: 'Poppins', sans-serif;
+            }
+
+            body {
+              margin: 0;
+              padding: 20px;
+              background-color: #f5f5f5;
+            }
+
+            .container {
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 30px;
+              background: white;
+              border-radius: 12px;
+              box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            }
+
+            h2 {
+              color: #2e7d32;
+              text-align: center;
+              margin-bottom: 30px;
+              font-weight: 600;
+            }
+
+            .report-section {
+              margin-bottom: 30px;
+              text-align: center;
+            }
+
+            .report-title {
+              font-size: 18px;
+              color: #2e7d32;
+              margin-bottom: 15px;
+              font-weight: 500;
+            }
+
+            .visual-container {
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              margin: 15px 0;
+              flex-wrap: wrap;
+              gap: 15px;
+            }
+
+            .visual-item {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              margin: 0 15px;
+            }
+
+            .emoji {
+              font-size: 36px;
+              margin-bottom: 5px;
+            }
+
+            .text-display {
+              font-size: 18px;
+              font-weight: 500;
+              margin: 10px 0;
+              color: #333;
+            }
+
+            .color-green {
+              color: #4CAF50;
+            }
+
+            .color-yellow {
+              color: #FFC107;
+            }
+
+            .color-orange {
+              color: #FF9800;
+            }
+
+            .color-brown {
+              color: #795548;
+            }
+
+            .color-red {
+              color: #F44336;
+            }
+
+            .color-blue {
+              color: #2196F3;
+            }
+
+            .color-gray {
+              color: #9E9E9E;
+            }
+
+            .color-dark-gray {
+              color: #616161;
+            }
+
+            .calendar {
+              display: inline-block;
+              border: 2px solid #2e7d32;
+              border-radius: 8px;
+              padding: 10px;
+              background-color: #f0f8f0;
+              text-align: center;
+            }
+
+            .calendar-day {
+              font-size: 14px;
+              color: #2e7d32;
+              margin-bottom: 5px;
+            }
+
+            .calendar-date {
+              font-size: 24px;
+              font-weight: bold;
+              margin-bottom: 5px;
+            }
+
+            .calendar-month-year {
+              font-size: 12px;
+              color: #666;
+            }
+
+            .report-map {
+              height: 300px;
+              border-radius: 8px;
+              border: 1px solid #ddd;
+              margin: 15px auto;
+            }
+
+            .report-photo {
+              max-width: 100%;
+              max-height: 400px;
+              margin: 15px auto;
+              border-radius: 8px;
+              display: block;
+            }
+
+            .number-display {
+              font-size: 18px;
+              font-weight: bold;
+              color: #333;
+              margin: 10px 0;
+            }
+
+            .description-box {
+              padding: 15px;
+              background-color: #f9f9f9;
+              border-radius: 8px;
+              margin-top: 15px;
+            }
+
+            @media (max-width: 640px) {
+              .container {
+                padding: 20px;
+              }
+
+              .visual-container {
+                flex-direction: column;
+                gap: 20px;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h2>Laporan Monitoring Tanaman</h2>
+
+            <!-- Nama Pengisi -->
+            <div class="report-section">
+              <div class="emoji">👤</div>
+              <div class="text-display">${data.name || '-'}</div>
+            </div>
+
+            <!-- Tanggal Pengisian -->
+            <div class="report-section">
+              <div class="report-title">Tanggal Pengisian</div>
+              <div class="calendar">
+                <div class="calendar-day">${getDayName(data.date) || '-'}</div>
+                <div class="calendar-date">${dateParts[0] || '-'}</div>
+                <div class="calendar-month-year">${getMonthName(dateParts[1])} ${dateParts[2] || ''}</div>
+              </div>
+              <div class="text-display" style="margin-top: 10px;">${timeStr}</div>
+            </div>
+
+            <!-- Lokasi Lahan -->
+            <div class="report-section">
+              <div class="report-title">Lokasi Lahan</div>
+              <div id="reportMap" class="report-map"></div>
+              <div class="text-display">${data.latitude || '-'}, ${data.longitude || '-'}</div>
+            </div>
+
+            <!-- Foto Tanaman -->
+            ${hasPhoto ? `
+            <div class="report-section">
+              <div class="report-title">Foto Tanaman</div>
+              <img src="${photoPreview.src}" class="report-photo">
+            </div>
+            ` : ''}
+
+            <!-- Kondisi Daun -->
+            <div class="report-section">
+              <div class="report-title">Kondisi Daun</div>
+              <div class="text-display">${leafConditionsHTML}</div>
+            </div>
+
+            <!-- Kondisi Batang -->
+            <div class="report-section">
+              <div class="report-title">Kondisi Batang</div>
+              <div class="visual-item">
+                <div class="emoji">${stemConditionEmoji}</div>
+                <div class="text-display ${stemConditionColor}">${stemConditionText}</div>
+              </div>
+            </div>
+
+            <!-- Hama/Penyakit -->
+            <div class="report-section">
+              <div class="report-title">Hama/Penyakit</div>
+              <div class="visual-container">
+                <div class="visual-item">
+                  <div class="emoji">${pestEmoji}</div>
+                  <div class="text-display ${pestColor}">${pestText}</div>
+                </div>
+                <div class="visual-item">
+                  <div class="text-display">${pestTypesHTML}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Produksi Tanaman -->
+            <div class="report-section">
+              <div class="report-title">Produksi Tanaman</div>
+              <div class="visual-container" style="gap: 30px;">
+                <div class="visual-item">
+                  <div class="report-title">Jumlah Bunga/Buah</div>
+                  <div class="number-display">${data.flower_fruit_count || '0'}</div>
+                </div>
+                <div class="visual-item">
+                  <div class="report-title">Ukuran Buah</div>
+                  <div class="text-display">
+                    ${data.fruit_size ? data.fruit_size.charAt(0).toUpperCase() + data.fruit_size.slice(1) : '-'}
+                  </div>
+                </div>
+                ${data.fruit_size && data.fruit_size !== 'belum_tumbuh' && data.fruit_condition ? `
+                <div class="visual-item">
+                  <div class="report-title">Kondisi Buah</div>
+                  <div class="text-display ${fruitConditionColor}">${fruitConditionText}</div>
+                </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Kondisi Lingkungan -->
+            <div class="report-section">
+              <div class="report-title">Kondisi Lingkungan</div>
+              <div class="visual-container" style="gap: 30px;">
+                <div class="visual-item">
+                  <div class="emoji">${weatherEmoji}</div>
+                  <div class="text-display">${weatherText}</div>
+                </div>
+                <div class="visual-item">
+                  <div class="report-title">Kondisi Tanah</div>
+                  <div class="text-display">
+                    ${soilConditionText}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Deskripsi Tambahan -->
+            <div class="report-section">
+              <div class="report-title">Deskripsi Tambahan</div>
+              <div class="description-box">
+                ${data.description || 'Tidak ada deskripsi tambahan'}
+              </div>
+            </div>
+          </div>
+
+          <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"><\/script>
+          <script>
+            // Initialize map in report
+            if (${data.latitude && data.longitude ? 'true' : 'false'}) {
+              const reportMap = L.map('reportMap').setView([${data.latitude || 0}, ${data.longitude || 0}], 15);
+              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              }).addTo(reportMap);
+
+              L.marker([${data.latitude || 0}, ${data.longitude || 0}]).addTo(reportMap)
+                .bindPopup("Lokasi Tanaman").openPopup();
+            }
+          <\/script>
+        </body>
+        </html>
+      `;
+    }
+
+    // Slideshow Background
+    function initSlideshow() {
+      const slides = document.querySelectorAll('.slide');
+      let currentSlide = 0;
+      const slideInterval = 8000; // 8 seconds
+      let intervalId;
+
+      // Show first slide
+      slides[0].classList.add('active');
+
+      function nextSlide() {
+        slides[currentSlide].classList.remove('active');
+        currentSlide = (currentSlide + 1) % slides.length;
+        slides[currentSlide].classList.add('active');
+      }
+
+      function startSlideshow() {
+        intervalId = setInterval(nextSlide, slideInterval);
+      }
+
+      function pauseSlideshow() {
+        clearInterval(intervalId);
+      }
+
+      // Start slideshow
+      startSlideshow();
+
+      // Pause when tab is not active
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          pauseSlideshow();
+        } else {
+          startSlideshow();
+        }
+      });
+    }
+
+    // Form Submission
+    document.getElementById('plantForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      // Validate form before submission
+      if (!validateForm()) {
+        alert('Harap lengkapi semua field yang wajib diisi!');
+        return;
+      }
+
+      // Show loading indicator
+      const loadingIndicator = document.getElementById('loadingIndicator');
+      const submitButton = document.getElementById('submitButton');
+      loadingIndicator.style.display = 'block';
+      submitButton.disabled = true;
+
+      // Collect form data
+      const formData = new FormData(this);
+      const data = {};
+
+      // Handle all form fields including checkboxes
+      for (const [key, value] of formData.entries()) {
+        // For array fields (checkboxes)
+        if (key.endsWith('[]')) {
+          const realKey = key.slice(0, -2);
+          if (!data[realKey]) data[realKey] = [];
+          if (value) data[realKey].push(value);
+        }
+        // For normal fields
+        else {
+          // Don't overwrite array fields with single values
+          if (!data[key] || !Array.isArray(data[key])) {
+            data[key] = value;
+          }
+        }
+      }
+
+      // Handle "other pest" input
+      if (data.pest_type && data.pest_type.includes('lainnya') && data.pest_type_other) {
+        // Replace "lainnya" with the actual value
+        data.pest_type = data.pest_type.filter(item => item !== 'lainnya');
+        data.pest_type.push(data.pest_type_other);
+      }
+
+      // Generate visual report HTML after a small delay to show loading indicator
+      setTimeout(() => {
+        const reportHTML = generateVisualReportHTML(data);
+
+        // Open report in new tab
+        const reportWindow = window.open('', '_blank');
+        reportWindow.document.write(reportHTML);
+        reportWindow.document.close();
+
+        // Hide loading indicator
+        loadingIndicator.style.display = 'none';
+        submitButton.disabled = false;
+      }, 500);
+    });
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      initMap();
+      initSlideshow();
+
+      // Initially hide pest details and fruit condition
+      document.getElementById('pestDetails').style.display = 'none';
+      document.getElementById('fruitConditionGroup').style.display = 'none';
+    });
+  </script>
+</body>
+</html>
